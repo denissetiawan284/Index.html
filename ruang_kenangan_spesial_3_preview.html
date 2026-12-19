@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruang Kenangan Spesial — 3 Preview Tema</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter, Playfair Display, Caveat (untuk nuansa tulis tangan polaroid) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Konfigurasi font kustom */
+    .font-inter { font-family: 'Inter', sans-serif; }
+    .font-serif-display { font-family: 'Playfair Display', serif; }
+    .font-handwriting { font-family: 'Caveat', cursive; }
+
+    /* Transisi halus antar tampilan (Pertanyaan <-> Kolom Kenangan) */
+    .view-panel {
+      transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1), transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .view-hidden {
+      opacity: 0;
+      transform: translateY(18px) scale(0.985);
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      height: 0;
+      overflow: hidden;
+    }
+    .view-active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      position: relative;
+    }
+
+    /* Animasi muncul kartu kenangan */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-card {
+      animation: fadeSlideUp 0.5s ease-out forwards;
+    }
+
+    /* Efek bintang berkelip untuk Tema 3 (Scrapbook Malam) */
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(1); }
+      50% { opacity: 0.9; transform: scale(1.25); }
+    }
+    .star {
+      position: fixed;
+      border-radius: 9999px;
+      background: white;
+      pointer-events: none;
+      z-index: 0;
+      animation: twinkle var(--duration, 4s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    /* Efek hover miring halus untuk kartu polaroid */
+    .polaroid-card {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    }
+    .polaroid-card:hover {
+      transform: translateY(-6px) rotate(0deg) !important;
+      z-index: 10;
+    }
+
+    /* Scrollbar halus */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+  </style>
+</head>
+<body class="font-inter min-h-screen transition-colors duration-500 antialiased selection:bg-rose-300/40">
+
+  <!-- Lapisan Bintang (hanya tampil di Tema 3: Scrapbook Malam) -->
+  <div id="stars-layer" class="hidden fixed inset-0 overflow-hidden pointer-events-none z-0"></div>
+
+  <!-- ========================================================= -->
+  <!-- BAR NAVIGASI / PEMILIH 3 PREVIEW TEMA (Sticky di Atas)    -->
+  <!-- ========================================================= -->
+  <header id="top-nav" class="sticky top-0 z-40 w-full backdrop-blur-md border-b transition-colors duration-500">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span id="nav-badge-icon" class="inline-flex items-center justify-center w-9 h-9 rounded-xl shadow-sm transition-colors duration-300">
+          <!-- Ikon Hati / Bintang SVG -->
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </span>
+        <div>
+          <h1 id="nav-title" class="text-sm sm:text-base font-bold leading-tight">Ruang Kenangan Spesial</h1>
+          <p id="nav-subtitle" class="text-[11px] sm:text-xs opacity-75">Pilih 1 dari 3 Preview Tema di samping</p>
+        </div>
+      </div>
+
+      <!-- Tombol Pemilih 3 Preview -->
+      <nav aria-label="Pilih Preview Tema" class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 p-1 rounded-2xl border bg-black/5">
+        <button type="button" data-theme="polaroid" class="theme-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-300 flex items-center gap-1.5">
+          <span>📸</span>
+          <span>1. Klasik Polaroid</span>
+        </button>
+        <button type="button" data-theme="editorial" class="theme-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-300 flex items-center gap-1.5">
+          <span>💌</span>
+          <span>2. Surat &amp; Timeline</span>
+        </button>
+        <button type="button" data-theme="midnight" class="theme-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-300 flex items-center gap-1.5">
+          <span>✨</span>
+          <span>3. Scrapbook Malam</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- KONTEN UTAMA                                              -->
+  <!-- ========================================================= -->
+  <main class="relative z-10 max-w-5xl mx-auto px-4 py-8 sm:py-12 min-h-[calc(100vh-80px)]">
+
+    <!-- Notifikasi Toast (pengganti alert()) -->
+    <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 items-center"></div>
+
+    <!-- Wadah Relatif untuk Transisi Halaman -->
+    <div class="relative w-full">
+
+      <!-- ===================================================== -->
+      <!-- HALAMAN 1: SAMBUTAN & KOLOM JAWABAN (Minimal 1 Wajib) -->
+      <!-- ===================================================== -->
+      <section id="question-view" class="view-panel view-active">
+        <div id="question-card" class="max-w-2xl mx-auto rounded-3xl p-6 sm:p-10 shadow-xl border transition-all duration-500">
+          <!-- Badge kecil tema -->
+          <div class="flex items-center justify-between gap-2 mb-5">
+            <span id="q-theme-pill" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full">
+              Preview 1 • Klasik Polaroid
+            </span>
+            <button type="button" id="btn-skip-to-memories" class="text-xs font-medium underline underline-offset-4 opacity-70 hover:opacity-100 transition">
+              Lihat contoh kenangan →
+            </button>
+          </div>
+
+          <!-- Sambutan Personal -->
+          <div class="mb-7">
+            <h2 id="q-heading" class="text-2xl sm:text-4xl font-bold tracking-tight mb-3 leading-snug">
+              Hai kamu, terima kasih sudah selalu ada.
+            </h2>
+            <p id="q-subheading" class="text-sm sm:text-base opacity-80 leading-relaxed">
+              Sebelum kita membuka lembaran kenangan bersama, aku ingin mendengar sedikit cerita darimu. Isi minimal satu kolom di bawah ini, ya.
+            </p>
+          </div>
+
+          <!-- Form Kolom Jawaban -->
+          <form id="answer-form" class="space-y-5" novalidate>
+            <!-- Kolom Jawaban Utama (Wajib / Minimal 1) -->
+            <div>
+              <label for="answer-main" class="block text-sm font-semibold mb-2">
+                1. Apa satu momen paling berkesan yang masih kamu ingat sampai sekarang?
+              </label>
+              <textarea
+                id="answer-main"
+                rows="3"
+                placeholder="Contoh: Waktu kita hujan-hujanan di depan kafe dan malah ketawa nggak berhenti..."
+                class="w-full rounded-2xl px-4 py-3 text-sm sm:text-base border outline-none transition-all duration-200 focus:ring-2 resize-none"
+              ></textarea>
+            </div>
+
+            <!-- Kolom Jawaban Tambahan (Opsional) -->
+            <div>
+              <label for="answer-wish" class="block text-sm font-semibold mb-2">
+                2. Satu pesan atau harapan singkat untuk kita ke depannya <span class="font-normal opacity-60">(opsional)</span>
+              </label>
+              <input
+                type="text"
+                id="answer-wish"
+                placeholder="Contoh: Semoga kita selalu sehat dan bisa jalan-jalan bareng lagi!"
+                class="w-full rounded-2xl px-4 py-3 text-sm sm:text-base border outline-none transition-all duration-200 focus:ring-2"
+              />
+            </div>
+
+            <!-- Pesan Error Validasi -->
+            <p id="form-error" class="hidden text-xs sm:text-sm font-medium px-3.5 py-2.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30">
+              Mohon isi minimal 1 kolom jawaban terlebih dahulu sebelum membuka kolom kenangan ya.
+            </p>
+
+            <!-- Tombol Kirim & Lanjut -->
+            <div class="pt-2 flex flex-col sm:flex-row items-center gap-3">
+              <button
+                type="submit"
+                id="btn-submit-answer"
+                class="w-full sm:flex-1 py-3.5 px-6 rounded-2xl font-semibold text-sm sm:text-base shadow-lg hover:shadow-xl active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2"
+              >
+                <span>Buka Kolom Kenangan</span>
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                </svg>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- HALAMAN 2: KOLOM KENANGAN                             -->
+      <!-- ===================================================== -->
+      <section id="memories-view" class="view-panel view-hidden">
+
+        <!-- Header Kolom Kenangan + Tombol Aksi -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+          <div>
+            <span id="m-theme-pill" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full mb-2">
+              Kolom Kenangan
+            </span>
+            <h2 id="m-heading" class="text-2xl sm:text-3xl font-bold tracking-tight">
+              Lembaran Kenangan Kita
+            </h2>
+            <p class="text-sm opacity-75 mt-1">
+              Setiap cerita kecil selalu punya tempat terbaik untuk disimpan.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="btn-back-question"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium border transition-all duration-200 hover:opacity-90 flex items-center gap-1.5"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+              </svg>
+              Ubah Jawaban
+            </button>
+            <button
+              type="button"
+              id="btn-open-add-modal"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-md transition-all duration-200 hover:shadow-lg active:scale-[0.98] flex items-center gap-1.5"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              Tambah Kenangan
+            </button>
+          </div>
+        </div>
+
+        <!-- Sorotan Jawaban Pengguna yang Baru Saja Ditulis -->
+        <div id="user-highlight-box" class="mb-8 rounded-3xl p-5 sm:p-7 border shadow-md transition-all duration-500">
+          <div class="flex items-start justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">💬</span>
+              <span class="text-xs sm:text-sm font-bold uppercase tracking-wider opacity-80">Jawaban &amp; Ceritamu</span>
+            </div>
+            <span id="highlight-time" class="text-[11px] opacity-60">Baru saja</span>
+          </div>
+          <p id="highlight-main-text" class="text-base sm:text-lg font-medium leading-relaxed italic"></p>
+          <p id="highlight-wish-text" class="hidden mt-3 pt-3 border-t border-current/15 text-sm opacity-85"></p>
+        </div>
+
+        <!-- Wadah Daftar/Galeri Kartu Kenangan (Layout berubah sesuai tema!) -->
+        <div id="memories-container" class="w-full">
+          <!-- Dirender secara dinamis oleh JavaScript -->
+        </div>
+
+        <!-- Tombol Navigasi Bawah untuk Coba Preview Tema Lain -->
+        <div id="bottom-switcher" class="mt-12 pt-6 border-t border-current/15 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+          <p class="text-xs sm:text-sm opacity-75">Ingin melihat jawaban dan kenangan ini dalam nuansa berbeda?</p>
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <button type="button" data-theme="polaroid" class="theme-switch-quick px-3 py-1.5 rounded-lg text-xs font-medium border hover:opacity-90 transition">📸 Polaroid</button>
+            <button type="button" data-theme="editorial" class="theme-switch-quick px-3 py-1.5 rounded-lg text-xs font-medium border hover:opacity-90 transition">💌 Editorial</button>
+            <button type="button" data-theme="midnight" class="theme-switch-quick px-3 py-1.5 rounded-lg text-xs font-medium border hover:opacity-90 transition">✨ Malam</button>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL TAMBAH / EDIT KENANGAN                              -->
+  <!-- ========================================================= -->
+  <div id="memory-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+    <div id="modal-panel" class="w-full max-w-md rounded-3xl p-6 shadow-2xl border transition-all duration-300">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-title" class="text-lg font-bold">Tambah Kenangan Baru</h3>
+        <button type="button" id="btn-close-modal" class="p-1.5 rounded-xl hover:bg-black/10 transition" aria-label="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="memory-form" class="space-y-4">
+        <input type="hidden" id="edit-memory-id" value="" />
+        <div>
+          <label for="mem-title" class="block text-xs font-semibold mb-1.5">Judul Kenangan</label>
+          <input type="text" id="mem-title" required placeholder="Contoh: Kopi Sore di Jakarta" class="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none focus:ring-2" />
+        </div>
+        <div>
+          <label for="mem-date" class="block text-xs font-semibold mb-1.5">Tanggal / Waktu</label>
+          <input type="text" id="mem-date" required placeholder="Contoh: 14 Februari 2025" class="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none focus:ring-2" />
+        </div>
+        <div>
+          <label for="mem-emoji" class="block text-xs font-semibold mb-1.5">Ikon / Suasana</label>
+          <select id="mem-emoji" class="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none focus:ring-2 bg-transparent">
+            <option value="☕" class="text-slate-900">☕ Santai / Ngopi</option>
+            <option value="🌅" class="text-slate-900">🌅 Senja / Jalan-jalan</option>
+            <option value="🌧️" class="text-slate-900">🌧️ Hujan / Cerita</option>
+            <option value="🎂" class="text-slate-900">🎂 Ulang Tahun / Perayaan</option>
+            <option value="🎵" class="text-slate-900">🎵 Musik / Konser</option>
+            <option value="💌" class="text-slate-900">💌 Surat / Pesan Manis</option>
+            <option value="✨" class="text-slate-900">✨ Momen Spesial</option>
+          </select>
+        </div>
+        <div>
+          <label for="mem-story" class="block text-xs font-semibold mb-1.5">Cerita Singkat</label>
+          <textarea id="mem-story" rows="3" required placeholder="Tuliskan cerita di balik momen ini..." class="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none focus:ring-2 resize-none"></textarea>
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" id="btn-cancel-modal" class="px-4 py-2.5 rounded-xl text-sm font-medium border hover:opacity-80 transition">Batal</button>
+          <button type="submit" id="btn-save-memory" class="px-5 py-2.5 rounded-xl text-sm font-semibold shadow-md transition">Simpan Kenangan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LOGIKA JAVASCRIPT INTERAKTIF                              -->
+  <!-- ========================================================= -->
+  <script>
+    /**
+     * State utama aplikasi
+     */
+    const state = {
+      currentTheme: 'polaroid', // 'polaroid' | 'editorial' | 'midnight'
+      currentView: 'question',  // 'question' | 'memories'
+      userAnswer: {
+        main: '',
+        wish: '',
+        timestamp: 'Baru saja'
+      },
+      memories: [
+        {
+          id: 1,
+          title: 'Ngopi Pertama & Cerita Panjang',
+          date: '12 Maret 2024',
+          emoji: '☕',
+          story: 'Awalnya cuma mau mampir sebentar buat ngopi, tapi ternyata kita ngobrol berjam-jam sampai lupa waktu.',
+          tilt: '-2deg',
+          tint: 'from-amber-100 to-rose-100'
+        },
+        {
+          id: 2,
+          title: 'Hujan Deras di Akhir Pekan',
+          date: '28 Juli 2024',
+          emoji: '🌧️',
+          story: 'Terjebak hujan di pinggir jalan tapi malah jadi momen paling seru karena kita berbagi payung dan ketawa bareng.',
+          tilt: '2deg',
+          tint: 'from-sky-100 to-indigo-100'
+        },
+        {
+          id: 3,
+          title: 'Menunggu Senja di Taman Kota',
+          date: '19 Oktober 2024',
+          emoji: '🌅',
+          story: 'Langit oranye sore itu cantik banget, dan suasana tenang bikin semua rasa capek langsung hilang begitu saja.',
+          tilt: '-1.5deg',
+          tint: 'from-orange-100 to-pink-100'
+        },
+        {
+          id: 4,
+          title: 'Perayaan Kecil yang Hangat',
+          date: '14 Desember 2024',
+          emoji: '✨',
+          story: 'Nggak perlu pesta mewah, cukup makan sederhana dan saling mendoakan yang terbaik untuk tahun berikutnya.',
+          tilt: '1.8deg',
+          tint: 'from-emerald-100 to-teal-100'
+        }
+      ]
+    };
+
+    /**
+     * Konfigurasi visual untuk 3 Preview Tema
+     */
+    const themeConfigs = {
+      polaroid: {
+        pill: 'Preview 1 • Klasik Polaroid',
+        qHeading: 'Hai kamu, terima kasih sudah selalu ada.',
+        qSubheading: 'Setiap momen bersamamu terasa seperti foto polaroid hangat yang ingin selalu aku simpan. Isi minimal satu jawaban di bawah ini dulu, ya.',
+        mHeading: 'Album Polaroid Kenangan',
+        bodyClass: 'bg-[#fdf6f0] text-[#4a3531]',
+        navClass: 'bg-[#fdf6f0]/85 border-[#e8d5c8] text-[#4a3531]',
+        badgeIcon: 'bg-rose-500 text-white',
+        cardClass: 'bg-white border-[#ebd8cc] text-[#4a3531]',
+        pillClass: 'bg-rose-100 text-rose-700',
+        inputClass: 'bg-[#fffaf6] border-[#e4cfc2] text-[#4a3531] placeholder-[#a88b82] focus:border-rose-400 focus:ring-rose-200',
+        primaryBtn: 'bg-gradient-to-r from-rose-500 to-orange-400 text-white hover:from-rose-600 hover:to-orange-500',
+        secondaryBtn: 'bg-white border-[#e4cfc2] text-[#5e443f] hover:bg-rose-50',
+        highlightBox: 'bg-[#fff9f5] border-rose-200 text-[#4a3531]',
+        activeTab: 'bg-rose-500 text-white shadow-sm',
+        inactiveTab: 'text-[#6e524c] hover:bg-rose-100/70',
+        modalClass: 'bg-[#fffcf9] border-[#ebd8cc] text-[#4a3531]'
+      },
+      editorial: {
+        pill: 'Preview 2 • Surat & Timeline',
+        qHeading: 'Sebuah surat kecil untukmu hari ini.',
+        qSubheading: 'Dalam setiap bab perjalanan, kehadiranmu selalu membawa cerita yang berarti. Tuliskan sedikit isi hatimu sebelum membuka timeline kita.',
+        mHeading: 'Jejak Waktu & Surat Kita',
+        bodyClass: 'bg-[#f8f9fa] text-[#1e293b]',
+        navClass: 'bg-white/90 border-slate-200 text-slate-900',
+        badgeIcon: 'bg-slate-900 text-white',
+        cardClass: 'bg-white border-slate-200 text-slate-900',
+        pillClass: 'bg-slate-100 text-slate-700 border border-slate-200',
+        inputClass: 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-slate-700 focus:ring-slate-200',
+        primaryBtn: 'bg-slate-900 text-white hover:bg-slate-800',
+        secondaryBtn: 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100',
+        highlightBox: 'bg-white border-slate-300 text-slate-900',
+        activeTab: 'bg-slate-900 text-white shadow-sm',
+        inactiveTab: 'text-slate-600 hover:bg-slate-200/70',
+        modalClass: 'bg-white border-slate-200 text-slate-900'
+      },
+      midnight: {
+        pill: 'Preview 3 • Scrapbook Malam',
+        qHeading: 'Di bawah langit malam, aku ingin mendengar ceritamu.',
+        qSubheading: 'Beberapa kenangan bersinar paling terang saat semuanya terasa tenang. Isi minimal satu kolom jawaban untuk menyalakan scrapbook malam ini.',
+        mHeading: 'Scrapbook Bintang Malam',
+        bodyClass: 'bg-[#0b1020] text-slate-100',
+        navClass: 'bg-[#0b1020]/80 border-white/10 text-slate-100',
+        badgeIcon: 'bg-indigo-500 text-white shadow-[0_0_15px_rgba(99,102,241,0.6)]',
+        cardClass: 'bg-[#131b33]/85 backdrop-blur-md border-white/10 text-slate-100 shadow-[0_20px_50px_rgba(0,0,0,0.45)]',
+        pillClass: 'bg-indigo-500/20 text-indigo-300 border border-indigo-400/30',
+        inputClass: 'bg-[#0e1529] border-white/15 text-slate-100 placeholder-slate-500 focus:border-indigo-400 focus:ring-indigo-500/30',
+        primaryBtn: 'bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500 text-white hover:brightness-110 shadow-[0_0_20px_rgba(139,92,246,0.45)]',
+        secondaryBtn: 'bg-white/5 border-white/15 text-slate-200 hover:bg-white/10',
+        highlightBox: 'bg-gradient-to-r from-indigo-950/90 to-purple-950/80 border-indigo-400/30 text-slate-100',
+        activeTab: 'bg-indigo-500 text-white shadow-[0_0_12px_rgba(99,102,241,0.5)]',
+        inactiveTab: 'text-slate-300 hover:bg-white/10',
+        modalClass: 'bg-[#131b33] border-white/15 text-slate-100'
+      }
+    };
+
+    /**
+     * Membuat efek bintang untuk tema Scrapbook Malam
+     */
+    function generateStars() {
+      const layer = document.getElementById('stars-layer');
+      layer.innerHTML = '';
+      for (let i = 0; i < 45; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        const size = Math.random() * 2.5 + 1;
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        star.style.left = `${Math.random() * 100}%`;
+        star.style.top = `${Math.random() * 100}%`;
+        star.style.setProperty('--duration', `${Math.random() * 4 + 2.5}s`);
+        star.style.setProperty('--delay', `${Math.random() * 3}s`);
+        layer.appendChild(star);
+      }
+    }
+
+    /**
+     * Menampilkan notifikasi toast halus (pengganti alert)
+     */
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium bg-slate-900/90 text-white shadow-xl border border-white/15 backdrop-blur-md transition-all duration-300 translate-y-2 opacity-0';
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    /**
+     * Menerapkan tema yang dipilih ke seluruh elemen halaman
+     */
+    function applyTheme(themeKey) {
+      state.currentTheme = themeKey;
+      const cfg = themeConfigs[themeKey];
+
+      // Body & Bintang
+      document.body.className = `font-inter min-h-screen transition-colors duration-500 antialiased ${cfg.bodyClass}`;
+      document.getElementById('stars-layer').classList.toggle('hidden', themeKey !== 'midnight');
+
+      // Header Nav
+      const topNav = document.getElementById('top-nav');
+      topNav.className = `sticky top-0 z-40 w-full backdrop-blur-md border-b transition-colors duration-500 ${cfg.navClass}`;
+      document.getElementById('nav-badge-icon').className = `inline-flex items-center justify-center w-9 h-9 rounded-xl shadow-sm transition-colors duration-300 ${cfg.badgeIcon}`;
+
+      // Tombol pemilih 3 tema
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        const isActive = btn.dataset.theme === themeKey;
+        btn.className = `theme-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-300 flex items-center gap-1.5 ${isActive ? cfg.activeTab : cfg.inactiveTab}`;
+      });
+
+      // Halaman Pertanyaan
+      document.getElementById('question-card').className = `max-w-2xl mx-auto rounded-3xl p-6 sm:p-10 shadow-xl border transition-all duration-500 ${cfg.cardClass}`;
+      document.getElementById('q-theme-pill').className = `inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full ${cfg.pillClass}`;
+      document.getElementById('q-theme-pill').textContent = cfg.pill;
+
+      const qHeading = document.getElementById('q-heading');
+      qHeading.textContent = cfg.qHeading;
+      qHeading.className = `text-2xl sm:text-4xl font-bold tracking-tight mb-3 leading-snug ${themeKey === 'editorial' ? 'font-serif-display' : ''}`;
+      document.getElementById('q-subheading').textContent = cfg.qSubheading;
+
+      // Input & Tombol Pertanyaan
+      document.getElementById('answer-main').className = `w-full rounded-2xl px-4 py-3 text-sm sm:text-base border outline-none transition-all duration-200 focus:ring-2 resize-none ${cfg.inputClass}`;
+      document.getElementById('answer-wish').className = `w-full rounded-2xl px-4 py-3 text-sm sm:text-base border outline-none transition-all duration-200 focus:ring-2 ${cfg.inputClass}`;
+      document.getElementById('btn-submit-answer').className = `w-full sm:flex-1 py-3.5 px-6 rounded-2xl font-semibold text-sm sm:text-base shadow-lg hover:shadow-xl active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2 ${cfg.primaryBtn}`;
+
+      // Halaman Kenangan
+      document.getElementById('m-theme-pill').className = `inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full mb-2 ${cfg.pillClass}`;
+      document.getElementById('m-theme-pill').textContent = cfg.pill;
+
+      const mHeading = document.getElementById('m-heading');
+      mHeading.textContent = cfg.mHeading;
+      mHeading.className = `text-2xl sm:text-3xl font-bold tracking-tight ${themeKey === 'editorial' ? 'font-serif-display' : ''}`;
+
+      document.getElementById('btn-back-question').className = `px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium border transition-all duration-200 flex items-center gap-1.5 ${cfg.secondaryBtn}`;
+      document.getElementById('btn-open-add-modal').className = `px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-md transition-all duration-200 hover:shadow-lg active:scale-[0.98] flex items-center gap-1.5 ${cfg.primaryBtn}`;
+      document.getElementById('user-highlight-box').className = `mb-8 rounded-3xl p-5 sm:p-7 border shadow-md transition-all duration-500 ${cfg.highlightBox}`;
+
+      // Tombol quick switch bawah
+      document.querySelectorAll('.theme-switch-quick').forEach(btn => {
+        btn.className = `theme-switch-quick px-3 py-1.5 rounded-lg text-xs font-medium border transition ${cfg.secondaryBtn}`;
+      });
+
+      // Modal style
+      document.getElementById('modal-panel').className = `w-full max-w-md rounded-3xl p-6 shadow-2xl border transition-all duration-300 ${cfg.modalClass}`;
+      ['mem-title', 'mem-date', 'mem-emoji', 'mem-story'].forEach(id => {
+        document.getElementById(id).className = `w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none focus:ring-2 ${cfg.inputClass}`;
+      });
+      document.getElementById('btn-cancel-modal').className = `px-4 py-2.5 rounded-xl text-sm font-medium border hover:opacity-80 transition ${cfg.secondaryBtn}`;
+      document.getElementById('btn-save-memory').className = `px-5 py-2.5 rounded-xl text-sm font-semibold shadow-md transition ${cfg.primaryBtn}`;
+
+      // Render ulang kartu kenangan sesuai layout tema
+      renderMemories();
+    }
+
+    /**
+     * Berpindah tampilan antara halaman pertanyaan dan kolom kenangan
+     */
+    function switchView(targetView) {
+      state.currentView = targetView;
+      const qView = document.getElementById('question-view');
+      const mView = document.getElementById('memories-view');
+
+      if (targetView === 'memories') {
+        updateHighlightBox();
+        renderMemories();
+        qView.classList.remove('view-active');
+        qView.classList.add('view-hidden');
+        mView.classList.remove('view-hidden');
+        mView.classList.add('view-active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        mView.classList.remove('view-active');
+        mView.classList.add('view-hidden');
+        qView.classList.remove('view-hidden');
+        qView.classList.add('view-active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    /**
+     * Memperbarui kotak sorotan jawaban pengguna di bagian atas Kolom Kenangan
+     */
+    function updateHighlightBox() {
+      const mainTextEl = document.getElementById('highlight-main-text');
+      const wishTextEl = document.getElementById('highlight-wish-text');
+      const timeEl = document.getElementById('highlight-time');
+
+      timeEl.textContent = state.userAnswer.timestamp || 'Contoh';
+
+      if (state.userAnswer.main) {
+        mainTextEl.textContent = `“${state.userAnswer.main}”`;
+      } else {
+        mainTextEl.textContent = '“Belum ada jawaban yang ditulis — kamu bisa menekan tombol Ubah Jawaban kapan saja untuk menambahkan ceritamu.”';
+      }
+
+      if (state.userAnswer.wish) {
+        wishTextEl.classList.remove('hidden');
+        wishTextEl.textContent = `Harapan: ${state.userAnswer.wish}`;
+      } else {
+        wishTextEl.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Merender kartu kenangan sesuai dengan desain tema aktif
+     */
+    function renderMemories() {
+      const container = document.getElementById('memories-container');
+      container.innerHTML = '';
+
+      if (state.currentTheme === 'polaroid') {
+        // LAYOUT 1: Grid Polaroid Miring Estetik
+        container.className = 'grid grid-cols-1 sm:grid-cols-2 gap-7 sm:gap-8 pt-2';
+        state.memories.forEach((mem, idx) => {
+          const card = document.createElement('article');
+          card.className = 'polaroid-card animate-card bg-white p-3.5 pb-6 rounded-md shadow-[0_12px_30px_rgba(74,53,49,0.12)] border border-[#eeded3] flex flex-col justify-between';
+          card.style.transform = `rotate(${mem.tilt || (idx % 2 === 0 ? '-1.5deg' : '1.5deg')})`;
+          card.style.animationDelay = `${idx * 70}ms`;
+          card.innerHTML = `
+            <div>
+              <div class="w-full h-40 rounded-sm bg-gradient-to-br ${mem.tint || 'from-rose-100 to-amber-100'} flex items-center justify-center mb-4 relative overflow-hidden">
+                <span class="text-5xl drop-shadow-sm">${mem.emoji}</span>
+                <span class="absolute top-2 right-2 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/75 text-[#5a3d38]">${escapeHtml(mem.date)}</span>
+              </div>
+              <h3 class="font-handwriting text-2xl font-bold text-[#3f2c29] leading-snug mb-1.5">${escapeHtml(mem.title)}</h3>
+              <p class="text-sm text-[#6b4f4a] leading-relaxed">${escapeHtml(mem.story)}</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-[#f3e6dd] flex items-center justify-end gap-2">
+              <button type="button" onclick="openEditModal(${mem.id})" class="text-xs font-medium text-rose-600 hover:underline px-2 py-1">Edit</button>
+              <button type="button" onclick="deleteMemory(${mem.id})" class="text-xs font-medium text-slate-400 hover:text-rose-500 px-2 py-1">Hapus</button>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+
+      } else if (state.currentTheme === 'editorial') {
+        // LAYOUT 2: Timeline Vertikal Elegan
+        container.className = 'relative pl-6 sm:pl-10 border-l-2 border-slate-300 space-y-6 ml-2 sm:ml-4';
+        state.memories.forEach((mem, idx) => {
+          const card = document.createElement('article');
+          card.className = 'animate-card relative bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm hover:shadow-md transition-shadow';
+          card.style.animationDelay = `${idx * 70}ms`;
+          card.innerHTML = `
+            <span class="absolute -left-[33px] sm:-left-[49px] top-6 w-4 h-4 rounded-full bg-slate-900 ring-4 ring-[#f8f9fa]"></span>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-semibold uppercase tracking-widest text-slate-500">${escapeHtml(mem.date)}</span>
+              <span class="text-xl" title="Suasana">${mem.emoji}</span>
+            </div>
+            <h3 class="font-serif-display text-xl sm:text-2xl font-bold text-slate-900 mb-2">${escapeHtml(mem.title)}</h3>
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed">${escapeHtml(mem.story)}</p>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-end gap-3">
+              <button type="button" onclick="openEditModal(${mem.id})" class="text-xs font-semibold text-slate-700 hover:text-slate-950 transition">Edit Catatan</button>
+              <button type="button" onclick="deleteMemory(${mem.id})" class="text-xs font-medium text-slate-400 hover:text-rose-600 transition">Hapus</button>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+
+      } else {
+        // LAYOUT 3: Scrapbook Malam (Dark Mode Glass Cards)
+        container.className = 'grid grid-cols-1 sm:grid-cols-2 gap-5';
+        state.memories.forEach((mem, idx) => {
+          const card = document.createElement('article');
+          card.className = 'animate-card rounded-3xl p-5 sm:p-6 bg-[#131b33]/85 backdrop-blur-md border border-white/10 hover:border-indigo-400/50 transition-all duration-300 shadow-[0_12px_35px_rgba(0,0,0,0.35)] flex flex-col justify-between';
+          card.style.animationDelay = `${idx * 70}ms`;
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <span class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-indigo-500/20 border border-indigo-400/25 text-2xl">${mem.emoji}</span>
+                <span class="text-xs font-medium px-3 py-1 rounded-full bg-white/5 text-indigo-200 border border-white/10">${escapeHtml(mem.date)}</span>
+              </div>
+              <h3 class="text-lg sm:text-xl font-bold text-white mb-2">${escapeHtml(mem.title)}</h3>
+              <p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(mem.story)}</p>
+            </div>
+            <div class="mt-5 pt-3 border-t border-white/10 flex items-center justify-end gap-3">
+              <button type="button" onclick="openEditModal(${mem.id})" class="text-xs font-medium text-indigo-300 hover:text-indigo-200 transition">Edit</button>
+              <button type="button" onclick="deleteMemory(${mem.id})" class="text-xs font-medium text-slate-400 hover:text-rose-400 transition">Hapus</button>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      }
+    }
+
+    /**
+     * Escape HTML untuk keamanan input pengguna
+     */
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    /**
+     * Modal Tambah / Edit Kenangan
+     */
+    const modal = document.getElementById('memory-modal');
+    const memoryForm = document.getElementById('memory-form');
+
+    function openAddModal() {
+      document.getElementById('modal-title').textContent = 'Tambah Kenangan Baru';
+      document.getElementById('edit-memory-id').value = '';
+      memoryForm.reset();
+      modal.classList.remove('hidden');
+    }
+
+    window.openEditModal = function(id) {
+      const mem = state.memories.find(item => item.id === id);
+      if (!mem) return;
+      document.getElementById('modal-title').textContent = 'Edit Kenangan';
+      document.getElementById('edit-memory-id').value = mem.id;
+      document.getElementById('mem-title').value = mem.title;
+      document.getElementById('mem-date').value = mem.date;
+      document.getElementById('mem-emoji').value = mem.emoji;
+      document.getElementById('mem-story').value = mem.story;
+      modal.classList.remove('hidden');
+    };
+
+    window.deleteMemory = function(id) {
+      state.memories = state.memories.filter(item => item.id !== id);
+      renderMemories();
+      showToast('Kartu kenangan berhasil dihapus.');
+    };
+
+    function closeModal() {
+      modal.classList.add('hidden');
+    }
+
+    /**
+     * Inisialisasi Event Listener
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      generateStars();
+      applyTheme('polaroid');
+
+      // Tombol pemilih tema di header
+      document.querySelectorAll('.theme-btn, .theme-switch-quick').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const theme = btn.dataset.theme;
+          applyTheme(theme);
+          showToast(`Beralih ke preview: ${themeConfigs[theme].pill.split('•')[1].trim()}`);
+        });
+      });
+
+      // Submit Form Jawaban (Minimal 1 kolom terisi)
+      document.getElementById('answer-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const mainVal = document.getElementById('answer-main').value.trim();
+        const wishVal = document.getElementById('answer-wish').value.trim();
+        const errEl = document.getElementById('form-error');
+
+        if (!mainVal && !wishVal) {
+          errEl.classList.remove('hidden');
+          document.getElementById('answer-main').focus();
+          return;
+        }
+
+        errEl.classList.add('hidden');
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+        state.userAnswer = {
+          main: mainVal || wishVal,
+          wish: mainVal ? wishVal : '',
+          timestamp: `Ditulis pukul ${timeStr}`
+        };
+
+        switchView('memories');
+        showToast('Jawaban tersimpan! Selamat datang di Kolom Kenangan.');
+      });
+
+      // Lewati langsung ke contoh kenangan
+      document.getElementById('btn-skip-to-memories').addEventListener('click', () => {
+        switchView('memories');
+      });
+
+      // Kembali ke halaman pertanyaan
+      document.getElementById('btn-back-question').addEventListener('click', () => {
+        switchView('question');
+      });
+
+      // Kontrol Modal
+      document.getElementById('btn-open-add-modal').addEventListener('click', openAddModal);
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      // Simpan Tambah / Edit Kenangan
+      memoryForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('edit-memory-id').value;
+        const title = document.getElementById('mem-title').value.trim();
+        const date = document.getElementById('mem-date').value.trim();
+        const emoji = document.getElementById('mem-emoji').value;
+        const story = document.getElementById('mem-story').value.trim();
+
+        const tints = [
+          'from-rose-100 to-amber-100',
+          'from-sky-100 to-indigo-100',
+          'from-emerald-100 to-teal-100',
+          'from-purple-100 to-pink-100'
+        ];
+
+        if (editId) {
+          const idx = state.memories.findIndex(item => item.id === Number(editId));
+          if (idx !== -1) {
+            state.memories[idx] = { ...state.memories[idx], title, date, emoji, story };
+            showToast('Kenangan berhasil diperbarui!');
+          }
+        } else {
+          state.memories.unshift({
+            id: Date.now(),
+            title,
+            date,
+            emoji,
+            story,
+            tilt: `${(Math.random() * 4 - 2).toFixed(1)}deg`,
+            tint: tints[Math.floor(Math.random() * tints.length)]
+          });
+          showToast('Kenangan baru berhasil ditambahkan!');
+        }
+
+        closeModal();
+        renderMemories();
+      });
+    });
+  </script>
+</body>
+</html>
